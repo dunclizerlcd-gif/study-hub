@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Quiz & Flashcard Hub | Dunclizer LCD</title>
+  <!-- Load Tailwind CSS for responsive, modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Smooth 3D Flip Card Animations */
+    .perspective {
+      perspective: 1000px;
+    }
+    .card-inner {
+      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .card-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+    .card-front, .card-back {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.3);
+      border-radius: 9999px;
+    }
+    /* Fade-in animation for tab switching */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Notification Box (Replaces alert()) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-3 rounded-2xl shadow-xl font-medium text-sm flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-indigo-500/20">
+          D
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Study &amp; Flashcard Hub</h1>
+          <p class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">Exam Prep • Dunclizer LCD</p>
+        </div>
+      </div>
+
+      <!-- Dark / Light Mode Toggle -->
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode"
+        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition-all active:scale-95 shadow-sm">
+        <span id="theme-icon" class="text-lg leading-none">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- Welcome Banner -->
+    <div class="mb-6 p-5 rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white shadow-lg shadow-indigo-500/20 relative overflow-hidden">
+      <div class="relative z-10">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold mb-2">
+          🚀 Built with HTML, CSS &amp; JS
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold mb-1">Welcome, Future Pro!</h2>
+        <p class="text-sm text-indigo-100 max-w-lg">
+          Master NMCZ exam prep &amp; web dev basics with interactive flashcards, a quick quiz, and your daily study checklist. Share this link with friends!
+        </p>
+      </div>
+      <!-- Decorative circles -->
+      <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl"></div>
+      <div class="absolute right-12 -bottom-10 w-28 h-28 rounded-full bg-pink-300/20 blur-xl"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 gap-2 p-1.5 mb-6 bg-slate-200/70 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" role="tablist">
+      <button onclick="switchTab('flashcards')" id="tab-flashcards" role="tab"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm">
+        🗂️ Flashcards
+      </button>
+      <button onclick="switchTab('quiz')" id="tab-quiz" role="tab"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+        ⚡ Quick Quiz
+      </button>
+      <button onclick="switchTab('checklist')" id="tab-checklist" role="tab"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+        ✅ Checklist
+      </button>
+    </nav>
+
+    <!-- TAB 1: STUDY FLASHCARDS -->
+    <section id="section-flashcards" class="animate-fade-in">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Tap card to flip • <span id="card-counter">1 / 4</span>
+        </p>
+        <button onclick="toggleAddCardForm()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+          <span>＋</span> Add Custom Card
+        </button>
+      </div>
+
+      <!-- 3D Flip Card Container -->
+      <div class="perspective w-full h-64 sm:h-72 mb-5 cursor-pointer select-none" onclick="flipCard()">
+        <div id="flashcard-el" class="card-inner relative w-full h-full">
+          <!-- Front -->
+          <div class="card-front absolute inset-0 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md p-6 flex flex-col items-center justify-center text-center">
+            <span id="card-category" class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold uppercase tracking-wider mb-4">
+              HTML Basics
+            </span>
+            <h3 id="card-front-text" class="text-lg sm:text-2xl font-bold leading-snug text-slate-800 dark:text-slate-100">
+              What is the purpose of &lt;!DOCTYPE html&gt;?
+            </h3>
+            <p class="mt-6 text-xs text-slate-400 dark:text-slate-500 font-medium">Tap anywhere to reveal answer ↻</p>
+          </div>
+          <!-- Back -->
+          <div class="card-back absolute inset-0 rounded-3xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+            <span class="px-3 py-1 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider mb-4">
+              Answer
+            </span>
+            <p id="card-back-text" class="text-base sm:text-xl font-medium leading-relaxed">
+              It tells the browser to render the page using modern HTML5 standards.
+            </p>
+            <p class="mt-6 text-xs text-indigo-200 font-medium">Tap to flip back ↺</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flashcard Controls -->
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <button onclick="prevCard()" class="flex-1 py-3 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-sm shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition">
+          ← Previous
+        </button>
+        <button onclick="flipCard()" class="py-3 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 active:scale-95 transition">
+          Flip
+        </button>
+        <button onclick="nextCard()" class="flex-1 py-3 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-sm shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition">
+          Next →
+        </button>
+      </div>
+
+      <!-- Add Custom Flashcard Form (Hidden by default) -->
+      <div id="add-card-form" class="hidden p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm mb-4">
+        <h4 class="font-bold text-sm mb-3">Create Your Own Flashcard</h4>
+        <div class="space-y-3">
+          <input id="new-card-cat" type="text" placeholder="Topic (e.g. NMCZ Nursing, CSS)" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input id="new-card-front" type="text" placeholder="Question (Front of card)" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <textarea id="new-card-back" rows="2" placeholder="Answer (Back of card)" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <div class="flex gap-2">
+            <button onclick="saveCustomCard()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+              Save Card
+            </button>
+            <button onclick="toggleAddCardForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-sm transition">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: QUICK QUIZ -->
+    <section id="section-quiz" class="hidden animate-fade-in">
+      <div id="quiz-container" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md">
+        <!-- Progress Bar -->
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+          <span id="quiz-progress-text">Question 1 of 5</span>
+          <span id="quiz-score-badge" class="text-indigo-600 dark:text-indigo-400">Score: 0</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
+          <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300" style="width: 20%"></div>
+        </div>
+
+        <!-- Question -->
+        <h3 id="quiz-question" class="text-lg sm:text-xl font-bold mb-5 leading-snug">
+          Loading question...
+        </h3>
+
+        <!-- Options -->
+        <div id="quiz-options" class="space-y-3"></div>
+
+        <!-- Feedback & Next Button -->
+        <div id="quiz-feedback" class="hidden mt-5 p-4 rounded-2xl text-sm font-medium"></div>
+        <button id="quiz-next-btn" onclick="nextQuestion()" class="hidden w-full mt-4 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md active:scale-[0.98] transition">
+          Next Question →
+        </button>
+      </div>
+
+      <!-- Quiz Result Summary (Hidden until done) -->
+      <div id="quiz-result" class="hidden p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md text-center">
+        <div id="result-emoji" class="text-5xl mb-3">🎉</div>
+        <h3 class="text-2xl font-extrabold mb-1">Quiz Complete!</h3>
+        <p id="result-subtitle" class="text-slate-500 dark:text-slate-400 text-sm mb-5">Great effort! Keep pushing forward.</p>
+
+        <div class="inline-flex items-baseline gap-1 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 mb-6">
+          <span id="final-score" class="text-4xl font-black text-indigo-600 dark:text-indigo-400">5</span>
+          <span class="text-lg font-bold text-slate-400">/ 5</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button onclick="shareScore()" class="flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm shadow-md hover:opacity-95 active:scale-95 transition">
+            📋 Share Score &amp; Link
+          </button>
+          <button onclick="restartQuiz()" class="flex-1 py-3 px-5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm active:scale-95 transition">
+            ↻ Try Again
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DAILY STUDY CHECKLIST -->
+    <section id="section-checklist" class="hidden animate-fade-in">
+      <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-lg font-bold">Daily Study Goals</h3>
+          <span id="checklist-percent" class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">0%</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Your progress saves automatically on this device.</p>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
+          <div id="checklist-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Checklist Items -->
+        <div id="checklist-items" class="space-y-3 mb-5"></div>
+
+        <!-- Add Custom Task -->
+        <div class="flex gap-2">
+          <input id="new-task-input" type="text" placeholder="Add a new study goal..."
+            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <button onclick="addTask()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm active:scale-95 transition">
+            Add
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-6 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200 dark:border-slate-900">
+    <p class="font-medium">Crafted with ❤️ for <span class="text-indigo-500 font-semibold">Dunclizer LCD</span> &amp; learners everywhere.</p>
+    <p class="mt-1">Tip: Upload this single <code>index.html</code> file to GitHub Pages or Netlify to share!</p>
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. THEME TOGGLE (Light / Dark)
+    // ==========================================
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+
+    function loadTheme() {
+      const saved = localStorage.getItem('studyhub_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        htmlEl.classList.add('dark');
+        themeIcon.textContent = '☀️';
+      } else {
+        htmlEl.classList.remove('dark');
+        themeIcon.textContent = '🌙';
+      }
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const isDark = htmlEl.classList.toggle('dark');
+      localStorage.setItem('studyhub_theme', isDark ? 'dark' : 'light');
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+    });
+
+    // ==========================================
+    // 2. TOAST NOTIFICATION (No alert() used)
+    // ==========================================
+    let toastTimer;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    // ==========================================
+    // 3. TAB SWITCHING
+    // ==========================================
+    function switchTab(tab) {
+      const tabs = ['flashcards', 'quiz', 'checklist'];
+      tabs.forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm';
+        } else {
+          btn.className = 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. STUDY FLASHCARDS
+    // ==========================================
+    const defaultCards = [
+      {
+        cat: 'HTML Boilerplate',
+        front: 'What is the purpose of <!DOCTYPE html>?',
+        back: 'It tells the browser to render the page using modern HTML5 standards instead of older quirks mode.'
+      },
+      {
+        cat: 'HTML Lists',
+        front: 'When should you use <ol> instead of <ul>?',
+        back: 'Use <ol> (ordered list) when the sequence matters, like step-by-step instructions. Use <ul> for bullet points.'
+      },
+      {
+        cat: 'Exam Prep Tip',
+        front: 'What is Active Recall in studying?',
+        back: 'Testing yourself from memory (like with flashcards) instead of just re-reading notes. It boosts retention massively!'
+      },
+      {
+        cat: 'HTML Attributes',
+        front: 'How do you make a link open in a new browser tab?',
+        back: 'Add the target="_blank" attribute inside your opening <a> tag.'
+      }
+    ];
+
+    let flashcards = JSON.parse(localStorage.getItem('studyhub_cards')) || defaultCards;
+    let currentCardIndex = 0;
+
+    function renderCard() {
+      const card = flashcards[currentCardIndex];
+      const el = document.getElementById('flashcard-el');
+      el.classList.remove('card-flipped');
+      setTimeout(() => {
+        document.getElementById('card-category').textContent = card.cat || 'Study Card';
+        document.getElementById('card-front-text').textContent = card.front;
+        document.getElementById('card-back-text').textContent = card.back;
+        document.getElementById('card-counter').textContent = `${currentCardIndex + 1} / ${flashcards.length}`;
+      }, 120);
+    }
+
+    function flipCard() {
+      document.getElementById('flashcard-el').classList.toggle('card-flipped');
+    }
+
+    function nextCard() {
+      currentCardIndex = (currentCardIndex + 1) % flashcards.length;
+      renderCard();
+    }
+
+    function prevCard() {
+      currentCardIndex = (currentCardIndex - 1 + flashcards.length) % flashcards.length;
+      renderCard();
+    }
+
+    function toggleAddCardForm() {
+      document.getElementById('add-card-form').classList.toggle('hidden');
+    }
+
+    function saveCustomCard() {
+      const cat = document.getElementById('new-card-cat').value.trim() || 'Custom';
+      const front = document.getElementById('new-card-front').value.trim();
+      const back = document.getElementById('new-card-back').value.trim();
+      if (!front || !back) {
+        showToast('Please enter both a question and an answer.', '⚠️');
+        return;
+      }
+      flashcards.push({ cat, front, back });
+      localStorage.setItem('studyhub_cards', JSON.stringify(flashcards));
+      currentCardIndex = flashcards.length - 1;
+      document.getElementById('new-card-cat').value = '';
+      document.getElementById('new-card-front').value = '';
+      document.getElementById('new-card-back').value = '';
+      toggleAddCardForm();
+      renderCard();
+      showToast('Flashcard added & saved!', '🎉');
+    }
+
+    // ==========================================
+    // 5. QUICK QUIZ
+    // ==========================================
+    const quizData = [
+      {
+        q: 'Which HTML element wraps the visible content of a webpage?',
+        options: ['<head>', '<body>', '<meta>', '<title>'],
+        answer: 1,
+        explanation: 'Everything users see on screen (headings, text, images, buttons) belongs inside <body>.'
+      },
+      {
+        q: 'Which tag is used for a single list item inside <ul> or <ol>?',
+        options: ['<item>', '<list>', '<li>', '<bullet>'],
+        answer: 2,
+        explanation: 'Both unordered (<ul>) and ordered (<ol>) lists use <li> for each item.'
+      },
+      {
+        q: 'What attribute specifies the image file path or URL in an <img> tag?',
+        options: ['href', 'link', 'src', 'alt'],
+        answer: 2,
+        explanation: 'src stands for source—it tells the browser where to load the image from.'
+      },
+      {
+        q: 'Which study habit helps most when preparing for exams like NMCZ?',
+        options: ['Cramming the night before', 'Active recall & spaced practice', 'Highlighting every sentence', 'Studying with no breaks'],
+        answer: 1,
+        explanation: 'Active recall and spaced repetition help your brain move knowledge into long-term memory.'
+      },
+      {
+        q: 'Which HTML tag creates a clickable button?',
+        options: ['<btn>', '<click>', '<button>', '<input type="box">'],
+        answer: 2,
+        explanation: 'The <button> element creates an accessible, clickable button.'
+      }
+    ];
+
+    let qIndex = 0;
+    let qScore = 0;
+    let answered = false;
+
+    function renderQuestion() {
+      answered = false;
+      const item = quizData[qIndex];
+      document.getElementById('quiz-progress-text').textContent = `Question ${qIndex + 1} of ${quizData.length}`;
+      document.getElementById('quiz-score-badge').textContent = `Score: ${qScore}`;
+      document.getElementById('quiz-progress-bar').style.width = `${((qIndex + 1) / quizData.length) * 100}%`;
+      document.getElementById('quiz-question').textContent = item.q;
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-next-btn').classList.add('hidden');
+
+      const optionsDiv = document.getElementById('quiz-options');
+      optionsDiv.innerHTML = '';
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt;
+        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-400 font-medium text-sm transition active:scale-[0.99]';
+        btn.onclick = () => selectAnswer(i, btn);
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedIdx, btn) {
+      if (answered) return;
+      answered = true;
+      const item = quizData[qIndex];
+      const allBtns = document.getElementById('quiz-options').children;
+      const feedback = document.getElementById('quiz-feedback');
+
+      if (selectedIdx === item.answer) {
+        qScore++;
+        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold text-sm';
+        feedback.className = 'mt-5 p-4 rounded-2xl text-sm font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900';
+        feedback.textContent = `✅ Correct! ${item.explanation}`;
+      } else {
+        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold text-sm';
+        allBtns[item.answer].className = 'w-full text-left px-4 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold text-sm';
+        feedback.className = 'mt-5 p-4 rounded-2xl text-sm font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900';
+        feedback.textContent = `❌ Not quite. ${item.explanation}`;
+      }
+
+      document.getElementById('quiz-score-badge').textContent = `Score: ${qScore}`;
+      feedback.classList.remove('hidden');
+      const nextBtn = document.getElementById('quiz-next-btn');
+      nextBtn.textContent = qIndex === quizData.length - 1 ? 'See Results 🎉' : 'Next Question →';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      if (qIndex < quizData.length - 1) {
+        qIndex++;
+        renderQuestion();
+      } else {
+        document.getElementById('quiz-container').classList.add('hidden');
+        document.getElementById('quiz-result').classList.remove('hidden');
+        document.getElementById('final-score').textContent = qScore;
+        const subtitle = document.getElementById('result-subtitle');
+        const emoji = document.getElementById('result-emoji');
+        if (qScore === 5) {
+          emoji.textContent = '🏆';
+          subtitle.textContent = 'Perfect score! You are ready to ace it!';
+        } else if (qScore >= 3) {
+          emoji.textContent = '🎉';
+          subtitle.textContent = 'Awesome job! Review the flashcards to hit 5/5.';
+        } else {
+          emoji.textContent = '💪';
+          subtitle.textContent = 'Good start! Keep practicing and try again.';
+        }
+      }
+    }
+
+    function restartQuiz() {
+      qIndex = 0;
+      qScore = 0;
+      document.getElementById('quiz-result').classList.add('hidden');
+      document.getElementById('quiz-container').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function shareScore() {
+      const text = `I just scored ${qScore}/${quizData.length} on the Study Quiz & Flashcard Hub (Dunclizer LCD)! Try it here: ${window.location.href}`;
+      // Fallback copy using execCommand for iframe/mobile compatibility
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Score & link copied! Paste to share with friends.', '📋');
+      } catch (err) {
+        showToast('Could not copy automatically. Share your link manually!', '⚠️');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ==========================================
+    // 6. DAILY STUDY CHECKLIST (localStorage)
+    // ==========================================
+    const defaultTasks = [
+      { text: 'Review 5 flashcards using active recall', done: false },
+      { text: 'Complete 3 lessons on freeCodeCamp', done: false },
+      { text: 'Take the Quick Quiz and aim for 5/5', done: false },
+      { text: 'Summarize today’s key NMCZ exam notes', done: false }
+    ];
+
+    let tasks = JSON.parse(localStorage.getItem('studyhub_tasks')) || defaultTasks;
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-items');
+      container.innerHTML = '';
+      let doneCount = 0;
+
+      tasks.forEach((task, i) => {
+        if (task.done) doneCount++;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 transition';
+        row.innerHTML = `
+          <label class="flex items-center gap-3 flex-1 cursor-pointer select-none">
+            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${i})"
+              class="w-5 h-5 rounded-md accent-indigo-600 cursor-pointer">
+            <span class="text-sm font-medium ${task.done ? 'line-through text-slate-400 dark:text-slate-500' : ''}">${task.text}</span>
+          </label>
+          <button onclick="deleteTask(${i})" aria-label="Remove task" class="text-slate-400 hover:text-rose-500 px-1.5 text-sm transition">✕</button>
+        `;
+        container.appendChild(row);
+      });
+
+      const percent = tasks.length === 0 ? 0 : Math.round((doneCount / tasks.length) * 100);
+      document.getElementById('checklist-percent').textContent = `${percent}%`;
+      document.getElementById('checklist-progress-bar').style.width = `${percent}%`;
+      localStorage.setItem('studyhub_tasks', JSON.stringify(tasks));
+    }
+
+    function toggleTask(i) {
+      tasks[i].done = !tasks[i].done;
+      renderChecklist();
+    }
+
+    function addTask() {
+      const input = document.getElementById('new-task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      input.value = '';
+      renderChecklist();
+      showToast('Goal added!', '✅');
+    }
+
+    function deleteTask(i) {
+      tasks.splice(i, 1);
+      renderChecklist();
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTheme();
+      renderCard();
+      renderQuestion();
+      renderChecklist();
+    });
+  </script>
+</body>
+</html>
